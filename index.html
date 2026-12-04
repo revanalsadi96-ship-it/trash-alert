@@ -30,6 +30,10 @@ font-size: 18px;
 color: #333;
 }
 </style>
+<!-- Firebase App (Compat) -->
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<!-- Firebase Database (Compat) -->
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
 </head>
 <body>
 
@@ -37,10 +41,16 @@ color: #333;
 <p>Press the button to yell at the other phone.</p>
 
 <button onclick="sendAlert()">SHOUT: TAKE THE TRASH OUT</button>
-<div id="status"></div>
+<div id="status">Status: Ready</div>
 
 <script>
-// Simple Web Audio / Speech Synthesis trigger
+// Temporary public test database configuration
+const firebaseConfig = {
+databaseURL: "https://trash-alert-demo-default-rtdb.firebaseio.com/"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
 function speakAlert() {
 const utterance = new SpeechSynthesisUtterance("Take the trash out!");
 utterance.rate = 1.0;
@@ -49,9 +59,18 @@ window.speechSynthesis.speak(utterance);
 }
 
 function sendAlert() {
-speakAlert();
-document.getElementById("status").innerText = "Alert sent and played!";
+// Write a timestamp to Firebase, which triggers all listening phones
+db.ref('alerts/lastTrigger').set(Date.now());
+document.getElementById("status").innerText = "Alert sent to remote phone!";
 }
+
+// Listen for triggers from any device
+db.ref('alerts/lastTrigger').on('value', (snapshot) => {
+if (snapshot.val()) {
+speakAlert();
+document.getElementById("status").innerText = "Alert received! Spoken aloud.";
+}
+});
 </script>
 
 </body>
