@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trash Alert - Rooms</title>
+<style>
+body {
+font-family: Arial, sans-serif;
+text-align: center;
+background: #f0f2f5;
+padding-top: 50px;
+}
+.card {
+background: white;
+max-width: 400px;
+margin: 0 auto;
+padding: 30px;
+border-radius: 15px;
+box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+}
+button {
+background-color: #ff4757;
+color: white;
+border: none;
+padding: 15px 30px;
+font-size: 18px;
+border-radius: 25px;
+cursor: pointer;
+margin-top: 10px;
+}
+button:active {
+transform: scale(0.95);
+}
+input {
+padding: 12px;
+font-size: 16px;
+width: 80%;
+margin: 10px 0;
+border: 1px solid #ccc;
+border-radius: 8px;
+}
+.hidden { display: none; }
+#alertBtn {
+background-color: #2ed573;
+font-size: 22px;
+padding: 20px 40px;
+border-radius: 50px;
+}
+</style>
+<!-- Firebase App & Database (Compat) -->
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+</head>
+<body>
+
+<div class="card">
+<h1>Trash Alert! 🗑️</h1>
+
+<!-- SCREEN 1: Home / Choose Mode -->
+<div id="homeScreen">
+<p>Connect two devices using a private room.</p>
+<button onclick="showCreateRoom()">Create Room</button><br><br>
+<button onclick="showJoinRoom()" style="background-color: #1e90ff;">Join Room</button>
+</div>
+
+<!-- SCREEN 2: Create Room -->
+<div id="createScreen" class="hidden">
+<h3>Create a Room</h3>
+<p>You will be the sender. Share the code with others!</p>
+<button onclick="createRoom()">Generate Room Code</button><br>
+<button onclick="location.reload()" style="background-color: #747d8c; font-size: 14px; padding: 8px 15px;">Back</button>
+</div>
+
+<!-- SCREEN 3: Join Room -->
+<div id="joinScreen" class="hidden">
+<h3>Join a Room</h3>
+<p>Enter the code sent by the room creator:</p>
+<input type="text" id="roomCodeInput" placeholder="Enter Code (e.g. 1234)"><br>
+<button onclick="joinRoom()" style="background-color: #1e90ff;">Connect to Room</button><br>
+<button onclick="location.reload()" style="background-color: #747d8c; font-size: 14px; padding: 8px 15px;">Back</button>
+</div>
+
+<!-- SCREEN 4: Active Room (Sender) -->
+<div id="senderScreen" class="hidden">
+<h3>Room Code: <span id="displayCode" style="color: #ff4757;"></span></h3>
+<p>Tap below to shout at connected devices:</p>
+<button id="alertBtn" onclick="sendAlert()">SHOUT!</button>
+<p id="senderStatus" style="color: #555; margin-top: 15px;"></p>
+</div>
+
+<!-- SCREEN 5: Active Room (Receiver) -->
+<div id="receiverScreen" class="hidden">
+<h3>Connected to Room: <span id="joinedDisplayCode" style="color: #1e90ff;"></span></h3>
+<p>Listening for alerts...</p>
+<div id="receiverStatus" style="font-size: 18px; color: #2ed573; font-weight: bold;">Status: Waiting for trigger</div>
+</div>
+</div>
+
+<script>
+const firebaseConfig = {
+databaseURL: "https://trash-alert-demo-default-rtdb.firebaseio.com/"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+let currentRoom = "";
+
+function showCreateRoom() {
+document.getElementById("homeScreen").classList.add("hidden");
+document.getElementById("createScreen").classList.remove("hidden");
+}
+
+function showJoinRoom() {
+document.getElementById("homeScreen").classList.add("hidden");
+document.getElementById("joinScreen").classList.remove("hidden");
+}
+
+function createRoom() {
+// Generate a random 4-digit room code
+currentRoom = Math.floor(1000 + Math.random() * 9000).toString();
+document.getElementById("displayCode").innerText = currentRoom;
+
+document.getElementById("createScreen").classList.add("hidden");
+document.getElementById("senderScreen").classList.remove("hidden");
+}
+
+function joinRoom() {
+const code = document.getElementById("roomCodeInput"].value.trim();
+if (!code) {
+alert("Please enter a room code.");
+return;
+}
+currentRoom = code;
+document.getElementById("joinedDisplayCode").innerText = currentRoom;
+
+document.getElementById("joinScreen").classList.add("hidden");
+document.getElementById("receiverScreen").classList.remove("hidden");
+
+// Start listening for triggers in this specific room
+db.ref('rooms/' + currentRoom + '/trigger').on('value', (snapshot) => {
+if (snapshot.val()) {
+speakAlert();
+document.getElementById("receiverStatus").innerText = "Alert received! Spoken aloud!";
+}
+});
+}
+
+function sendAlert() {
+db.ref('rooms/' + currentRoom + '/trigger').set(Date.now());
+document.getElementById("senderStatusT").innerText = "Alert sent successfully!";
+document.getElementById("senderStatus").innerText = "Alert sent successfully!";
+}
+
+function speakAlert() {
+const utterance = new SpeechSynthesisUtterance("Take the trash out!");
+utterance.rate = 1.0;
+utterance.pitch = 1.2;
+window.speechSynthesis.speak(utterance);
+}
+</script>
+</body>
+</html>
